@@ -36,6 +36,9 @@
 
     <main class="p-4 max-w-md mx-auto">
 
+        <!-- Global Alert Debugger -->
+        <div id="globalError" class="hidden p-3 bg-red-600 text-white text-xs font-bold rounded-xl text-center shadow my-2"></div>
+
         <!-- Banner: Account Pending Approval -->
         <div id="pendingBanner" class="hidden bg-amber-500 text-white p-5 rounded-2xl shadow-lg text-center space-y-2 my-4">
             <i class="fa-solid fa-clock-rotate-left text-4xl"></i>
@@ -53,7 +56,7 @@
                 <p id="authSubtitle" class="text-xs text-gray-500">أدخل بياناتك للمتابعة إلى دكانك</p>
             </div>
 
-            <div id="authAlert" class="hidden p-3 bg-red-100 text-red-700 text-xs rounded-lg text-center"></div>
+            <div id="authAlert" class="hidden p-3 bg-red-100 text-red-700 text-xs rounded-lg text-center font-bold"></div>
 
             <div class="space-y-3 pt-1">
                 <!-- Registration Fields -->
@@ -148,12 +151,22 @@
         let currentProfile = null;
         let storesCache = [];
 
-        // Check if user is already logged in on load
+        function showError(msg) {
+            const errBox = document.getElementById('globalError');
+            errBox.innerText = msg;
+            errBox.classList.remove('hidden');
+        }
+
         window.addEventListener('DOMContentLoaded', async () => {
-            const { data: { session } } = await db.auth.getSession();
-            if (session) {
-                currentUser = session.user;
-                await checkUserRoleAndRedirect();
+            try {
+                const { data: { session }, error } = await db.auth.getSession();
+                if (error) throw error;
+                if (session) {
+                    currentUser = session.user;
+                    await checkUserRoleAndRedirect();
+                }
+            } catch (err) {
+                showError("خطأ في الاتصال: " + err.message);
             }
         });
 
@@ -168,62 +181,63 @@
         }
 
         async function handleAuthSubmit() {
-            if (isSignUpMode) {
-                await handleSignUp();
-            } else {
-                await handleLogin();
+            const btn = document.getElementById('authSubmitBtn');
+            btn.disabled = true;
+            btn.innerText = "جاري المعالجة...";
+
+            try {
+                if (isSignUpMode) {
+                    await handleSignUp();
+                } else {
+                    await handleLogin();
+                }
+            } catch (err) {
+                const alertBox = document.getElementById('authAlert');
+                alertBox.innerText = "خطأ: " + err.message;
+                alertBox.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = isSignUpMode ? 'إرسال طلب التأسيس <i class="fa-solid fa-paper-plane mr-1"></i>' : 'تسجيل الدخول <i class="fa-solid fa-arrow-left mr-1"></i>';
             }
         }
 
         async function handleLogin() {
-            const email = document.getElementById('emailInput').value;
-            const password = document.getElementById('passwordInput').value;
+            const email = document.getElementById('emailInput').value.trim();
+            const password = document.getElementById('passwordInput').value.trim();
             const alertBox = document.getElementById('authAlert');
             alertBox.classList.add('hidden');
 
-            const { data, error } = await db.auth.signInWithPassword({ email, password });
-            if (error) {
-                alertBox.innerText = "خطأ في تسجيل الدخول: " + error.message;
-                alertBox.classList.remove('hidden');
-                return;
+            if (!email || !password) {
+                throw new Error("يرجى إدخال البريد الإلكتروني وكلمة المرور");
             }
+
+            const { data, error } = await db.auth.signInWithPassword({ email, password });
+            if (error) throw error;
 
             currentUser = data.user;
             await checkUserRoleAndRedirect();
         }
 
         async function handleSignUp() {
-            const merchantName = document.getElementById('merchantName').value;
-            const storeName = document.getElementById('storeName').value;
+            const merchantName = document.getElementById('merchantName').value.trim();
+            const storeName = document.getElementById('storeName').value.trim();
             const storeType = document.getElementById('storeType').value;
-            const merchantPhone = document.getElementById('merchantPhone').value;
-            const email = document.getElementById('emailInput').value;
-            const password = document.getElementById('passwordInput').value;
-            const alertBox = document.getElementById('authAlert');
-            alertBox.classList.add('hidden');
+            const merchantPhone = document.getElementById('merchantPhone').value.trim();
+            const email = document.getElementById('emailInput').value.trim();
+            const password = document.getElementById('passwordInput').value.trim();
 
             if (!merchantName || !storeName || !email || !password || !merchantPhone) {
-                alertBox.innerText = "يرجى تعبئة جميع الحقول المطلوبة!";
-                alertBox.classList.remove('hidden');
-                return;
+                throw new Error("يرجى تعبئة جميع الحقول المطلوبة!");
             }
 
-            // 1. Create Auth User
             const { data: authData, error: authError } = await db.auth.signUp({ email, password });
-            if (authError) {
-                alertBox.innerText = "خطأ في التسجيل: " + authError.message;
-                alertBox.classList.remove('hidden');
-                return;
-            }
+            if (authError) throw authError;
 
             currentUser = authData.user;
             if (!currentUser) {
-                alertBox.innerText = "تم إرسال رابط التأكيد لبريدك الإلكتروني، يرجى تفقده وتأكيد الحساب.";
-                alertBox.classList.remove('hidden');
-                return;
+                throw new Error("يرجى مراجعة بريدك الإلكتروني لتأكيد الحساب أولاً.");
             }
 
-            // 2. Create Store
             const { data: storeData, error: storeError } = await db.from('stores').insert([{
                 name: storeName,
                 store_type: storeType,
@@ -231,13 +245,8 @@
                 is_active: false
             }]).select().single();
 
-            if (storeError) {
-                alertBox.innerText = "خطأ في إنشاء المتجر: " + storeError.message;
-                alertBox.classList.remove('hidden');
-                return;
-            }
+            if (storeError) throw storeError;
 
-            // 3. Create Profile
             await db.from('profiles').insert([{
                 id: currentUser.id,
                 full_name: merchantName,
@@ -245,39 +254,50 @@
                 role: 'owner'
             }]);
 
-            alert('تم تقديم طلبك بنجاح! حسابك بانتظار تفعيل وموافقة مالك المنصة.');
+            alert('تم تقديم طلبك بنجاح! حسابك بانتظار موافقة الآدمن.');
             await checkUserRoleAndRedirect();
         }
 
         async function checkUserRoleAndRedirect() {
-            // Safe query without hard coupling
             const { data: profile, error } = await db.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
             
-            if (error || !profile) {
-                console.error("Profile fetch error:", error);
-                document.getElementById('authSection').classList.remove('hidden');
-                return;
+            if (error) throw new Error("تعذر قراءة البروفايل: " + error.message);
+
+            // إذا لم يكن يملك بروفايل في الجدول بعد
+            if (!profile) {
+                // إنشاء بروفايل سوبر آدمن تلقائياً إن لم يوجد
+                const { data: newProf, error: createErr } = await db.from('profiles').insert([{
+                    id: currentUser.id,
+                    full_name: 'مالك المنصة',
+                    role: 'super_admin'
+                }]).select().single();
+
+                if (createErr) {
+                    throw new Error("لم يتم العثور على بروفايل لحسابك في جدول profiles. يرجى إضافته يدوياً.");
+                }
+                currentProfile = newProf;
+            } else {
+                currentProfile = profile;
             }
 
-            currentProfile = profile;
             document.getElementById('authSection').classList.add('hidden');
             document.getElementById('logoutBtn').classList.remove('hidden');
 
             // 👑 Case 1: Super Admin
-            if (profile.role === 'super_admin') {
+            if (currentProfile.role === 'super_admin') {
                 document.getElementById('headerTitle').innerText = "لوحة مالك المنصة";
-                document.getElementById('headerSubtitle').innerText = profile.full_name || 'الآدمن';
+                document.getElementById('headerSubtitle').innerText = currentProfile.full_name || 'الآدمن';
                 document.getElementById('superAdminDashboard').classList.remove('hidden');
                 loadAllStoresForSuperAdmin();
                 return;
             }
 
             // 🏪 Case 2: Merchant Account
-            if (profile.store_id) {
-                const { data: store } = await db.from('stores').select('*').eq('id', profile.store_id).maybeSingle();
+            if (currentProfile.store_id) {
+                const { data: store } = await db.from('stores').select('*').eq('id', currentProfile.store_id).maybeSingle();
                 if (store) {
                     document.getElementById('headerTitle').innerText = store.name;
-                    document.getElementById('headerSubtitle').innerText = (profile.full_name || '') + " (" + (store.store_type || '') + ")";
+                    document.getElementById('headerSubtitle').innerText = (currentProfile.full_name || '') + " (" + (store.store_type || '') + ")";
 
                     if (!store.is_active) {
                         document.getElementById('pendingBanner').classList.remove('hidden');
@@ -285,26 +305,23 @@
                     }
 
                     document.getElementById('merchantSection').classList.remove('hidden');
-                    document.getElementById('merchantNameDisplay').innerText = "التاجر: " + (profile.full_name || '');
+                    document.getElementById('merchantNameDisplay').innerText = "التاجر: " + (currentProfile.full_name || '');
                     return;
                 }
             }
 
-            // Fallback
             document.getElementById('pendingBanner').classList.remove('hidden');
         }
 
-        // --- Super Admin Actions ---
         async function loadAllStoresForSuperAdmin() {
             const { data: stores, error } = await db.from('stores').select('*').order('created_at', { ascending: false });
             const { data: profiles } = await db.from('profiles').select('*');
 
             if (error) {
-                console.error("Error loading stores:", error);
+                showError("خطأ في تحميل المتاجر: " + error.message);
                 return;
             }
 
-            // Merge profiles with stores manually for maximum stability
             storesCache = (stores || []).map(s => {
                 const owner = (profiles || []).find(p => p.store_id === s.id);
                 return { ...s, ownerName: owner ? owner.full_name : 'غير محدد' };
