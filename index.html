@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>دكان | SouqFlow</title>
+    <title>دكان | منصة إدارة المتاجر الذكية</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Supabase JS SDK -->
@@ -13,20 +13,20 @@
 </head>
 <body class="bg-gray-100 font-sans antialiased text-gray-800 pb-20">
 
-    <!-- Supabase Configuration -->
+    <!-- Supabase Setup -->
     <script>
         const SUPABASE_URL = "https://ohwdoxjvslxxqhboksws.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_DI2ZUOuLCZbWrcNrlCn1Yw_cd9xvImO";
         const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     </script>
 
-    <!-- Header Navigation -->
+    <!-- Top Header -->
     <header class="bg-indigo-700 text-white p-4 shadow-md sticky top-0 z-50 flex justify-between items-center">
         <div class="flex items-center gap-2">
             <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center font-bold text-lg">🏪</div>
             <div>
-                <h1 class="text-base font-bold leading-none" id="headerStoreName">دكان - SouqFlow</h1>
-                <p id="headerUserRole" class="text-[10px] text-indigo-200 mt-1">غير مسجل دخول</p>
+                <h1 class="text-base font-bold leading-none" id="headerTitle">منصة دكان SaaS</h1>
+                <p id="headerSubtitle" class="text-[10px] text-indigo-200 mt-1">نظام إدارة المتاجر</p>
             </div>
         </div>
         <button id="logoutBtn" onclick="logout()" class="hidden bg-indigo-800 hover:bg-indigo-900 px-3 py-1.5 text-xs rounded-lg transition">
@@ -34,421 +34,309 @@
         </button>
     </header>
 
-    <!-- Main Container -->
     <main class="p-4 max-w-md mx-auto">
 
-        <!-- Subscription Locked Banner -->
-        <div id="subscriptionLockBanner" class="hidden bg-red-600 text-white p-4 rounded-2xl shadow-lg text-center space-y-2 mb-4">
-            <i class="fa-solid fa-lock text-3xl"></i>
-            <h3 class="font-bold text-lg">عفواً، الاشتراك معطل أو منتهي!</h3>
-            <p class="text-xs text-red-100">يرجى التواصل مع إدارة منصة "دكان" لتجديد اشتراك المتجر وإعادة التفعيل.</p>
+        <!-- Banner: Account Pending Approval -->
+        <div id="pendingBanner" class="hidden bg-amber-500 text-white p-5 rounded-2xl shadow-lg text-center space-y-2 my-4">
+            <i class="fa-solid fa-clock-rotate-left text-4xl"></i>
+            <h3 class="font-bold text-lg">طلبك بانتظار موافقة الآدمن</h3>
+            <p class="text-xs text-amber-100">تم تسجيل بيانات دكانك بنجاح. سيتم مراجعة الطلب وتنشيط حسابك من قبل مالك المنصة قريباً.</p>
         </div>
 
-        <!-- 1. AUTH SCREEN -->
+        <!-- 1. AUTH SCREEN (Login / Register Merchant) -->
         <section id="authSection" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mt-2 space-y-4">
             <div class="text-center space-y-2">
-                <div class="w-24 h-24 mx-auto rounded-2xl bg-indigo-50 border-2 border-indigo-100 flex items-center justify-center overflow-hidden shadow-sm">
-                    <img src="https://images.unsplash.com/photo-1556742049-0a670f4a4591?w=200&auto=format&fit=crop" alt="شعار دكان" class="w-full h-full object-cover">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-store text-2xl text-indigo-600"></i>
                 </div>
-                <h2 class="text-xl font-extrabold text-indigo-900">مرحباً بك في دكان</h2>
-                <p class="text-xs text-gray-500">منصة إدارة المبيعات والمخزون الذكية</p>
+                <h2 id="authTitle" class="text-xl font-extrabold text-indigo-900">تسجيل الدخول للمنصة</h2>
+                <p id="authSubtitle" class="text-xs text-gray-500">أدخل بياناتك للمتابعة إلى دكانك</p>
             </div>
 
             <div id="authAlert" class="hidden p-3 bg-red-100 text-red-700 text-xs rounded-lg text-center"></div>
 
-            <div class="space-y-3 pt-2">
+            <div class="space-y-3 pt-1">
+                <!-- Registration Fields -->
+                <div id="signUpFields" class="hidden space-y-3">
+                    <div>
+                        <label class="text-xs font-semibold text-gray-600">اسم التاجر / المالك *</label>
+                        <input type="text" id="merchantName" class="w-full p-2.5 border rounded-xl text-sm mt-1 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="مثال: حمزة">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-gray-600">اسم الدكان / المتجر *</label>
+                        <input type="text" id="storeName" class="w-full p-2.5 border rounded-xl text-sm mt-1 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="مثال: دكان الخير">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-gray-600">نوع النشاط التجارية *</label>
+                        <select id="storeType" class="w-full p-2.5 border rounded-xl text-sm mt-1 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="أقمشة ومفروشات">أقمشة ومفروشات وستائر</option>
+                            <option value="أنظمة طاقة شمسية">أنظمة طاقة شمسية</option>
+                            <option value="سوبرماركت ومواد غذائية">سوبرماركت ومواد غذائية</option>
+                            <option value="إلكترونيات وهواتف">إلكترونيات وهواتف</option>
+                            <option value="صيدلية">صيدلية ومستلزمات طبية</option>
+                            <option value="تجارة عامة">تجارة عامة أخرى</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-gray-600">رقم الهاتف (للتواصل والواتساب) *</label>
+                        <input type="text" id="merchantPhone" class="w-full p-2.5 border rounded-xl text-sm mt-1 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="249xxxxxxxx">
+                    </div>
+                </div>
+
                 <div>
-                    <label class="text-xs font-semibold text-gray-600">البريد الإلكتروني</label>
-                    <input type="email" id="loginEmail" class="w-full p-2.5 border rounded-xl text-sm mt-1 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="owner@store.com">
+                    <label class="text-xs font-semibold text-gray-600">البريد الإلكتروني *</label>
+                    <input type="email" id="emailInput" class="w-full p-2.5 border rounded-xl text-sm mt-1 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="name@domain.com">
                 </div>
                 <div>
-                    <label class="text-xs font-semibold text-gray-600">كلمة المرور</label>
-                    <input type="password" id="loginPassword" class="w-full p-2.5 border rounded-xl text-sm mt-1 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="••••••••">
+                    <label class="text-xs font-semibold text-gray-600">كلمة المرور *</label>
+                    <input type="password" id="passwordInput" class="w-full p-2.5 border rounded-xl text-sm mt-1 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="••••••••">
                 </div>
-                <button onclick="handleLogin()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold text-sm hover:bg-indigo-700 shadow-md transition">
+
+                <button id="authSubmitBtn" onclick="handleAuthSubmit()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold text-sm hover:bg-indigo-700 shadow-md transition">
                     تسجيل الدخول <i class="fa-solid fa-arrow-left mr-1"></i>
                 </button>
             </div>
+
+            <div class="text-center pt-2 border-t border-gray-100">
+                <p class="text-xs text-gray-500">
+                    <span id="toggleText">تاجر جديد؟</span>
+                    <button onclick="toggleAuthMode()" id="toggleBtn" class="text-indigo-600 font-bold underline mr-1">طلب إنشاء دكان جديد</button>
+                </p>
+            </div>
         </section>
 
-        <!-- 2. CASHIER / POS INTERFACE -->
-        <section id="posSection" class="hidden space-y-4">
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 space-y-2">
+        <!-- 2. SUPER ADMIN DASHBOARD (لوحة صاحب المنصة) -->
+        <section id="superAdminDashboard" class="hidden space-y-4">
+            <div class="bg-gray-900 text-white p-4 rounded-2xl shadow space-y-1">
                 <div class="flex justify-between items-center">
-                    <span class="text-xs font-bold bg-green-100 text-green-800 px-2 py-1 rounded-md">حاسبة المبيعات</span>
-                    <span id="cashierEmployeeName" class="text-xs text-gray-500 font-semibold">الموظف: -</span>
+                    <h2 class="font-extrabold text-sm text-amber-400"><i class="fa-solid fa-user-shield mr-1"></i> لوحة التحكم الرئيسية (SaaS Owner)</h2>
+                    <span id="pendingBadge" class="bg-amber-500 text-gray-900 font-bold text-[10px] px-2 py-0.5 rounded-full">0 معلق</span>
                 </div>
-                <input type="text" id="posSearch" onkeyup="filterProducts()" class="w-full p-2.5 border rounded-xl text-sm bg-gray-50 focus:bg-white outline-none" placeholder="🔍 بحث عن صنف أو الرف...">
+                <p class="text-[10px] text-gray-400">التحكم المباشر بالمتاجر، قبول الحسابات، والتنشيط</p>
             </div>
 
-            <!-- Live Products List -->
-            <div id="productsGrid" class="space-y-2 max-h-56 overflow-y-auto">
-                <p class="text-xs text-gray-400 text-center py-4">جاري تحميل المنتجات...</p>
+            <!-- Stores Filter Tabs -->
+            <div class="flex gap-2 border-b pb-2 text-xs font-bold">
+                <button onclick="filterAdminStores('pending')" id="tabPending" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-800">طلبات جديدة معلقة</button>
+                <button onclick="filterAdminStores('active')" id="tabActive" class="px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700">المتاجر النشطة</button>
+                <button onclick="filterAdminStores('all')" id="tabAll" class="px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700">كل المتاجر</button>
             </div>
 
-            <!-- Cart Summary -->
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 space-y-3">
-                <h3 class="font-bold text-xs text-gray-700 border-b pb-2">الفاتورة الحالية</h3>
-                <div id="cartItems" class="space-y-2 text-xs divide-y">
-                    <p class="text-gray-400 text-center py-2">لا توجد أصناف مضافة</p>
-                </div>
-                
-                <div class="border-t pt-2 flex justify-between items-center font-bold">
-                    <span>الإجمالي:</span>
-                    <span id="cartTotal" class="text-lg text-indigo-700">0.00</span>
-                </div>
-
-                <!-- Payment Methods -->
-                <div class="space-y-2 pt-1">
-                    <label class="text-xs font-semibold text-gray-600">طريقة الدفع:</label>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button onclick="setPaymentMethod('cash')" id="payCashBtn" class="py-2 border rounded-xl text-xs font-bold bg-indigo-600 text-white border-indigo-600">كاش</button>
-                        <button onclick="setPaymentMethod('bank_transfer')" id="payBankBtn" class="py-2 border rounded-xl text-xs font-bold bg-gray-50 text-gray-700">تحويل بنكي</button>
-                        <button onclick="setPaymentMethod('credit')" id="payCreditBtn" class="py-2 border rounded-xl text-xs font-bold bg-gray-50 text-gray-700">آجل (دين)</button>
-                    </div>
-                </div>
-
-                <!-- Bank Inputs -->
-                <div id="bankTransferInputs" class="hidden space-y-2 bg-amber-50 p-3 rounded-xl border border-amber-200">
-                    <div>
-                        <label class="text-xs font-semibold text-amber-900">آخر 4 أرقام من عملية التحويل *</label>
-                        <input type="text" maxlength="4" id="bankRefLast4" class="w-full p-2 border rounded-lg text-xs bg-white mt-1" placeholder="مثال: 4892">
-                    </div>
-                    <div>
-                        <label class="text-xs font-semibold text-amber-900">رابط / صورة الإشعار *</label>
-                        <input type="text" id="bankReceiptUrl" class="w-full p-2 border rounded-lg text-xs bg-white mt-1" placeholder="رابط صورة الإشعار">
-                    </div>
-                </div>
-
-                <!-- Customer Debt Inputs -->
-                <div id="creditCustomerInputs" class="hidden space-y-2 bg-red-50 p-3 rounded-xl border border-red-200">
-                    <div>
-                        <label class="text-xs font-semibold text-red-900">اسم العميل (الزبون) *</label>
-                        <input type="text" id="debtCustomerName" class="w-full p-2 border rounded-lg text-xs bg-white mt-1" placeholder="اسم الزبون ثلاثي">
-                    </div>
-                    <div>
-                        <label class="text-xs font-semibold text-red-900">رقم هاتف العميل (للواتساب) *</label>
-                        <input type="text" id="debtCustomerPhone" class="w-full p-2 border rounded-lg text-xs bg-white mt-1" placeholder="249xxxxxxxx">
-                    </div>
-                </div>
-
-                <button onclick="submitTransaction()" class="w-full bg-green-600 text-white py-3 rounded-xl font-bold text-sm hover:bg-green-700 shadow-md transition">
-                    تأكيد وإتمام الفاتورة <i class="fa-solid fa-check mr-1"></i>
-                </button>
+            <!-- Stores List -->
+            <div id="storesAdminList" class="space-y-3">
+                <p class="text-xs text-gray-400 text-center py-4">جاري تحميل قائمة المتاجر...</p>
             </div>
         </section>
 
-        <!-- 3. STORE OWNER DASHBOARD -->
-        <section id="ownerDashboard" class="hidden space-y-4">
-            <div class="bg-gradient-to-r from-indigo-700 to-indigo-900 text-white p-4 rounded-2xl shadow space-y-3">
-                <div class="flex justify-between items-center text-xs opacity-80">
-                    <span>تقرير اليوم والرقابة المالية</span>
-                    <span id="ownerTodayDate"></span>
-                </div>
-                <div class="grid grid-cols-2 gap-2 text-center pt-1">
-                    <div class="bg-white/10 p-2.5 rounded-xl backdrop-blur-sm">
-                        <p class="text-[11px] opacity-80">إجمالي المبيعات</p>
-                        <p id="todaySales" class="font-extrabold text-base mt-1">0.00</p>
-                    </div>
-                    <div class="bg-white/10 p-2.5 rounded-xl backdrop-blur-sm">
-                        <p class="text-[11px] opacity-80">صافي الأرباح</p>
-                        <p id="todayProfit" class="font-extrabold text-base text-green-300 mt-1">0.00</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Expense Entry Form -->
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 space-y-2">
-                <h3 class="font-bold text-xs text-gray-700">تسجيل نثريات / مصروفات يومية</h3>
-                <div class="grid grid-cols-2 gap-2">
-                    <input type="text" id="expenseTitle" placeholder="بيان المصروف (كهرباء، وجبة...)" class="p-2 border rounded-lg text-xs">
-                    <input type="number" id="expenseAmount" placeholder="المبلغ" class="p-2 border rounded-lg text-xs">
-                </div>
-                <button onclick="addExpense()" class="w-full bg-gray-800 text-white py-2 rounded-lg text-xs font-bold">تسجيل المصروف <i class="fa-solid fa-plus mr-1"></i></button>
-            </div>
-
+        <!-- 3. MERCHANT POS / STORE INTERFACE (واجهة الدكان للتاجر) -->
+        <section id="merchantSection" class="hidden space-y-4">
             <div class="bg-white p-4 rounded-xl shadow-sm border space-y-2">
-                <h3 class="font-bold text-xs text-gray-700">سجل عمليات اليوم (بث مباشر)</h3>
-                <div id="liveTransactionsList" class="space-y-2 text-xs max-h-48 overflow-y-auto">
-                    <p class="text-gray-400 text-center py-2">لا توجد عمليات مبيعات اليوم</p>
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-bold bg-green-100 text-green-800 px-2 py-1 rounded-md">حاسبة واجهة المبيعات</span>
+                    <span id="merchantNameDisplay" class="text-xs text-gray-500 font-semibold">التاجر: -</span>
                 </div>
+                <p class="text-xs text-gray-500">مرحباً بك في دكانك! يمكنك البدء بإضافة المنتجات والمبيعات.</p>
             </div>
         </section>
 
     </main>
 
-    <!-- Bottom Nav -->
-    <nav id="bottomNav" class="hidden fixed bottom-0 left-0 right-0 bg-white border-t flex justify-around p-2 text-xs text-gray-500 shadow-lg">
-        <button onclick="showView('pos')" class="flex flex-col items-center text-indigo-600">
-            <i class="fa-solid fa-calculator text-base"></i>
-            <span class="text-[10px] mt-0.5">الحاسبة</span>
-        </button>
-        <button id="ownerNavBtn" onclick="showView('owner')" class="flex flex-col items-center">
-            <i class="fa-solid fa-chart-line text-base"></i>
-            <span class="text-[10px] mt-0.5">التقارير والرقابة</span>
-        </button>
-    </nav>
-
-    <!-- JavaScript Application Core -->
+    <!-- App JavaScript Logic -->
     <script>
+        let isSignUpMode = false;
         let currentUser = null;
-        let currentStore = null;
-        let allProducts = [];
-        let cart = [];
-        let currentPaymentMethod = 'cash';
+        let currentProfile = null;
+        let storesCache = [];
 
-        // 1. Authentication & Role Loading
+        function toggleAuthMode() {
+            isSignUpMode = !isSignUpMode;
+            document.getElementById('signUpFields').classList.toggle('hidden', !isSignUpMode);
+            document.getElementById('authTitle').innerText = isSignUpMode ? "طلب إنشاء دكان جديد" : "تسجيل الدخول للمنصة";
+            document.getElementById('authSubtitle').innerText = isSignUpMode ? "أدخل بيانات متجرك لإرسال الطلب للآدمن" : "أدخل بياناتك للمتابعة إلى دكانك";
+            document.getElementById('authSubmitBtn').innerHTML = isSignUpMode ? 'إرسال طلب التأسيس <i class="fa-solid fa-paper-plane mr-1"></i>' : 'تسجيل الدخول <i class="fa-solid fa-arrow-left mr-1"></i>';
+            document.getElementById('toggleText').innerText = isSignUpMode ? "لديك حساب بالفعل؟" : "تاجر جديد؟";
+            document.getElementById('toggleBtn').innerText = isSignUpMode ? "تسجيل الدخول" : "طلب إنشاء دكان جديد";
+        }
+
+        async function handleAuthSubmit() {
+            if (isSignUpMode) {
+                await handleSignUp();
+            } else {
+                await handleLogin();
+            }
+        }
+
         async function handleLogin() {
-            const email = document.getElementById('loginEmail').value;
-            const password = document.getElementById('loginPassword').value;
+            const email = document.getElementById('emailInput').value;
+            const password = document.getElementById('passwordInput').value;
             const alertBox = document.getElementById('authAlert');
-
             alertBox.classList.add('hidden');
 
             const { data, error } = await db.auth.signInWithPassword({ email, password });
             if (error) {
-                alertBox.innerText = "خطأ في بيانات الدخول: " + error.message;
+                alertBox.innerText = "خطأ في تسجيل الدخول: " + error.message;
                 alertBox.classList.remove('hidden');
                 return;
             }
 
             currentUser = data.user;
-            await loadUserProfile();
+            await checkUserRoleAndRedirect();
         }
 
-        async function loadUserProfile() {
-            const { data: profile } = await db.from('profiles').select('*, stores(*)').eq('id', currentUser.id).single();
-            if (!profile) return;
+        async function handleSignUp() {
+            const merchantName = document.getElementById('merchantName').value;
+            const storeName = document.getElementById('storeName').value;
+            const storeType = document.getElementById('storeType').value;
+            const merchantPhone = document.getElementById('merchantPhone').value;
+            const email = document.getElementById('emailInput').value;
+            const password = document.getElementById('passwordInput').value;
+            const alertBox = document.getElementById('authAlert');
+            alertBox.classList.add('hidden');
 
-            currentStore = profile.stores;
-            document.getElementById('headerStoreName').innerText = currentStore.name;
-            document.getElementById('headerUserRole').innerText = profile.full_name + " (" + profile.role + ")";
-            document.getElementById('cashierEmployeeName').innerText = "الموظف: " + profile.full_name;
-
-            // Check Subscription (Kill-Switch)
-            const subEndDate = new Date(currentStore.subscription_end_date);
-            if (!currentStore.is_active || subEndDate < new Date()) {
-                document.getElementById('subscriptionLockBanner').classList.remove('hidden');
-                document.getElementById('authSection').classList.add('hidden');
+            if (!merchantName || !storeName || !email || !password || !merchantPhone) {
+                alertBox.innerText = "يرجى تعبئة جميع الحقول المطلوبة!";
+                alertBox.classList.remove('hidden');
                 return;
             }
+
+            // 1. Create Auth User
+            const { data: authData, error: authError } = await db.auth.signUp({ email, password });
+            if (authError) {
+                alertBox.innerText = "خطأ في التسجيل: " + authError.message;
+                alertBox.classList.remove('hidden');
+                return;
+            }
+
+            currentUser = authData.user;
+
+            // 2. Create Store with status is_active = false
+            const { data: storeData, error: storeError } = await db.from('stores').insert([{
+                name: storeName,
+                store_type: storeType,
+                phone: merchantPhone,
+                is_active: false
+            }]).select().single();
+
+            if (storeError) {
+                alertBox.innerText = "خطأ في إنشاء بيانات المتجر: " + storeError.message;
+                alertBox.classList.remove('hidden');
+                return;
+            }
+
+            // 3. Create Profile Linked to Store
+            await db.from('profiles').insert([{
+                id: currentUser.id,
+                full_name: merchantName,
+                store_id: storeData.id,
+                role: 'owner'
+            }]);
+
+            alert('تم تقديم طلبك بنجاح! حسابك بانتظار تفعيل وموافقة مالك المنصة.');
+            await checkUserRoleAndRedirect();
+        }
+
+        async function checkUserRoleAndRedirect() {
+            const { data: profile } = await db.from('profiles').select('*, stores(*)').eq('id', currentUser.id).single();
+            currentProfile = profile;
 
             document.getElementById('authSection').classList.add('hidden');
-            document.getElementById('bottomNav').classList.remove('hidden');
             document.getElementById('logoutBtn').classList.remove('hidden');
 
-            if (profile.role === 'employee') {
-                document.getElementById('ownerNavBtn').classList.add('hidden');
-            }
-
-            showView('pos');
-            loadStoreProducts();
-            loadOwnerStats();
-        }
-
-        // 2. Load Products & Filter
-        async function loadStoreProducts() {
-            const { data } = await db.from('products').select('*').eq('store_id', currentStore.id);
-            allProducts = data || [];
-            renderProducts(allProducts);
-        }
-
-        function renderProducts(products) {
-            const grid = document.getElementById('productsGrid');
-            if (products.length === 0) {
-                grid.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">لا توجد منتجات مسجلة في الدكان</p>';
+            // 👑 Case 1: You are the Super Admin
+            if (profile.role === 'super_admin') {
+                document.getElementById('headerTitle').innerText = "لوحة مالك المنصة";
+                document.getElementById('headerSubtitle').innerText = profile.full_name;
+                document.getElementById('superAdminDashboard').classList.remove('hidden');
+                loadAllStoresForSuperAdmin();
                 return;
             }
 
-            grid.innerHTML = products.map(p => `
-                <div class="p-3 bg-white rounded-xl border border-gray-100 shadow-sm flex justify-between items-center text-xs">
-                    <div>
-                        <p class="font-bold text-gray-800">${p.name}</p>
-                        <p class="text-gray-400 text-[10px]">الرف: ${p.shelf_location || 'عام'} | المتاح: ${p.total_stock_base_units} ${p.unit_type}</p>
-                        <p class="text-indigo-600 font-bold mt-0.5">${p.normal_retail_price} ج.س</p>
-                    </div>
-                    <button onclick="addToCart('${p.id}')" class="bg-indigo-50 text-indigo-700 font-bold px-3 py-1.5 rounded-lg border border-indigo-200">+ إضافة</button>
-                </div>
-            `).join('');
-        }
+            // 🏪 Case 2: Merchant Account
+            const store = profile.stores;
+            document.getElementById('headerTitle').innerText = store.name;
+            document.getElementById('headerSubtitle').innerText = profile.full_name + " (" + store.store_type + ")";
 
-        function filterProducts() {
-            const q = document.getElementById('posSearch').value.toLowerCase();
-            const filtered = allProducts.filter(p => p.name.toLowerCase().includes(q) || (p.shelf_location && p.shelf_location.toLowerCase().includes(q)));
-            renderProducts(filtered);
-        }
-
-        // 3. Cart & POS Logic
-        function addToCart(productId) {
-            const product = allProducts.find(p => p.id === productId);
-            const cartItem = cart.find(c => c.id === productId);
-
-            if (cartItem) {
-                cartItem.qty += 1;
-            } else {
-                cart.push({
-                    id: product.id,
-                    name: product.name,
-                    price: product.normal_retail_price,
-                    cost: product.cost_price,
-                    minPrice: product.min_retail_price,
-                    qty: 1
-                });
-            }
-            renderCart();
-        }
-
-        function renderCart() {
-            const container = document.getElementById('cartItems');
-            if (cart.length === 0) {
-                container.innerHTML = '<p class="text-gray-400 text-center py-2">لا توجد أصناف مضافة</p>';
-                document.getElementById('cartTotal').innerText = '0.00';
+            if (!store.is_active) {
+                document.getElementById('pendingBanner').classList.remove('hidden');
                 return;
             }
 
-            let total = 0;
-            container.innerHTML = cart.map((item, index) => {
-                const itemTotal = item.price * item.qty;
-                total += itemTotal;
+            document.getElementById('merchantSection').classList.remove('hidden');
+            document.getElementById('merchantNameDisplay').innerText = "التاجر: " + profile.full_name;
+        }
+
+        // --- Super Admin Actions ---
+        async function loadAllStoresForSuperAdmin() {
+            const { data: stores } = await db.from('stores').select('*, profiles(*)').order('created_at', { ascending: false });
+            storesCache = stores || [];
+
+            const pendingCount = storesCache.filter(s => !s.is_active).length;
+            document.getElementById('pendingBadge').innerText = pendingCount + " طلب معلق";
+
+            filterAdminStores('pending');
+        }
+
+        function filterAdminStores(filter) {
+            // Update UI Tab States
+            document.getElementById('tabPending').className = filter === 'pending' ? 'px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold' : 'px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700';
+            document.getElementById('tabActive').className = filter === 'active' ? 'px-3 py-1.5 rounded-lg bg-green-600 text-white font-bold' : 'px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700';
+            document.getElementById('tabAll').className = filter === 'all' ? 'px-3 py-1.5 rounded-lg bg-gray-800 text-white font-bold' : 'px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700';
+
+            let filtered = storesCache;
+            if (filter === 'pending') filtered = storesCache.filter(s => !s.is_active);
+            if (filter === 'active') filtered = storesCache.filter(s => s.is_active);
+
+            renderStoresList(filtered);
+        }
+
+        function renderStoresList(stores) {
+            const container = document.getElementById('storesAdminList');
+            if (stores.length === 0) {
+                container.innerHTML = '<p class="text-xs text-gray-400 text-center py-6">لا توجد متاجر في هذه القائمة</p>';
+                return;
+            }
+
+            container.innerHTML = stores.map(s => {
+                const ownerProfile = s.profiles && s.profiles[0] ? s.profiles[0] : { full_name: 'غير معروف' };
                 return `
-                    <div class="py-2 flex justify-between items-center">
-                        <div>
-                            <p class="font-bold">${item.name}</p>
-                            <div class="flex items-center gap-1 mt-1">
-                                <button onclick="setPriceTier(${index}, ${item.price})" class="px-1.5 py-0.5 text-[9px] bg-gray-100 rounded">عادي</button>
-                                <button onclick="setPriceTier(${index}, ${item.minPrice})" class="px-1.5 py-0.5 text-[9px] bg-amber-100 text-amber-800 rounded">أقل سعر</button>
+                    <div class="p-4 bg-white rounded-2xl border ${s.is_active ? 'border-gray-200' : 'border-amber-300 bg-amber-50/50'} shadow-sm space-y-3">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="font-bold text-sm text-gray-900">${s.name}</h3>
+                                <p class="text-xs text-indigo-600 font-semibold mt-0.5">المالك: ${ownerProfile.full_name}</p>
+                                <p class="text-[11px] text-gray-500 mt-0.5"><i class="fa-solid fa-tag"></i> النشاط: ${s.store_type || 'عام'}</p>
+                                <p class="text-[11px] text-gray-500"><i class="fa-solid fa-phone"></i> الهاتف: ${s.phone || 'غير مسجل'}</p>
                             </div>
+                            <span class="text-[10px] px-2.5 py-1 rounded-full font-bold ${s.is_active ? 'bg-green-100 text-green-800' : 'bg-amber-200 text-amber-900'}">
+                                ${s.is_active ? 'نشط ومفعل' : 'بانتظار الموافقة'}
+                            </span>
                         </div>
-                        <div class="text-left">
-                            <span class="font-bold">${itemTotal.toFixed(2)}</span>
-                            <div class="flex items-center gap-1 mt-1">
-                                <button onclick="updateQty(${index}, -1)" class="px-2 bg-gray-200 rounded font-bold">-</button>
-                                <span>${item.qty}</span>
-                                <button onclick="updateQty(${index}, 1)" class="px-2 bg-gray-200 rounded font-bold">+</button>
-                            </div>
+
+                        <div class="pt-2 border-t flex gap-2">
+                            ${!s.is_active ? `
+                                <button onclick="updateStoreStatus('${s.id}', true)" class="flex-1 bg-green-600 text-white py-2 rounded-xl font-bold text-xs hover:bg-green-700 shadow-sm">
+                                    <i class="fa-solid fa-check mr-1"></i> موافقة وتنشيط الدكان
+                                </button>
+                            ` : `
+                                <button onclick="updateStoreStatus('${s.id}', false)" class="flex-1 bg-red-100 text-red-700 py-2 rounded-xl font-bold text-xs hover:bg-red-200">
+                                    <i class="fa-solid fa-ban mr-1"></i> إيقاف / تعليق
+                                </button>
+                            `}
                         </div>
                     </div>
                 `;
             }).join('');
-
-            document.getElementById('cartTotal').innerText = total.toFixed(2) + " ج.س";
         }
 
-        function setPriceTier(index, price) {
-            cart[index].price = price;
-            renderCart();
-        }
-
-        function updateQty(index, delta) {
-            cart[index].qty += delta;
-            if (cart[index].qty <= 0) cart.splice(index, 1);
-            renderCart();
-        }
-
-        function setPaymentMethod(method) {
-            currentPaymentMethod = method;
-            document.getElementById('bankTransferInputs').classList.toggle('hidden', method !== 'bank_transfer');
-            document.getElementById('creditCustomerInputs').classList.toggle('hidden', method !== 'credit');
-
-            document.getElementById('payCashBtn').className = method === 'cash' ? 'py-2 border rounded-xl text-xs font-bold bg-indigo-600 text-white border-indigo-600' : 'py-2 border rounded-xl text-xs font-bold bg-gray-50 text-gray-700';
-            document.getElementById('payBankBtn').className = method === 'bank_transfer' ? 'py-2 border rounded-xl text-xs font-bold bg-indigo-600 text-white border-indigo-600' : 'py-2 border rounded-xl text-xs font-bold bg-gray-50 text-gray-700';
-            document.getElementById('payCreditBtn').className = method === 'credit' ? 'py-2 border rounded-xl text-xs font-bold bg-indigo-600 text-white border-indigo-600' : 'py-2 border rounded-xl text-xs font-bold bg-gray-50 text-gray-700';
-        }
-
-        // 4. Submit Transaction & WhatsApp Digital Receipt
-        async function submitTransaction() {
-            if (cart.length === 0) return alert('الفاتورة فارغة!');
-
-            let bankRef = null, bankReceipt = null;
-            if (currentPaymentMethod === 'bank_transfer') {
-                bankRef = document.getElementById('bankRefLast4').value;
-                bankReceipt = document.getElementById('bankReceiptUrl').value;
-                if (!bankRef || bankRef.length !== 4) return alert('يرجى إدخال آخر 4 أرقام من عملية التحويل البنكي!');
+        async function updateStoreStatus(storeId, newStatus) {
+            const { error } = await db.from('stores').update({ is_active: newStatus }).eq('id', storeId);
+            if (error) {
+                alert('حدث خطأ في التحديث: ' + error.message);
+                return;
             }
 
-            let customerName = null, customerPhone = null;
-            if (currentPaymentMethod === 'credit') {
-                customerName = document.getElementById('debtCustomerName').value;
-                customerPhone = document.getElementById('debtCustomerPhone').value;
-                if (!customerName) return alert('يرجى كتابة اسم العميل لإصدار إيصال الدين!');
-            }
-
-            const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-            const totalCost = cart.reduce((sum, item) => sum + (item.cost * item.qty), 0);
-
-            const { data, error } = await db.from('transactions').insert([{
-                store_id: currentStore.id,
-                employee_id: currentUser.id,
-                employee_name: document.getElementById('headerUserRole').innerText.split('(')[0].trim(),
-                payment_method: currentPaymentMethod,
-                bank_ref_last4: bankRef,
-                bank_receipt_url: bankReceipt,
-                total_amount: totalAmount,
-                total_cost: totalCost,
-                items_summary: cart
-            }]);
-
-            if (error) return alert("خطأ في تسجيل الفاتورة: " + error.message);
-
-            // Digital Receipt for Credit
-            if (currentPaymentMethod === 'credit' && customerPhone) {
-                const receiptText = `إيصال دين رقمي - ${currentStore.name}\nالعميل: ${customerName}\nالمبلغ: ${totalAmount} ج.س\nالتاريخ: ${new Date().toLocaleDateString('ar-SD')}`;
-                const waUrl = `https://wa.me/${customerPhone}?text=${encodeURIComponent(receiptText)}`;
-                window.open(waUrl, '_blank');
-            }
-
-            alert('تم تسجيل الفاتورة بنجاح!');
-            cart = [];
-            renderCart();
-            loadOwnerStats();
-        }
-
-        // 5. Owner Dashboard & Expenses
-        async function loadOwnerStats() {
-            const today = new Date().toISOString().split('T')[0];
-            document.getElementById('ownerTodayDate').innerText = today;
-
-            const { data: txs } = await db.from('transactions').select('*').eq('store_id', currentStore.id).gte('created_at', today);
-            
-            if (txs) {
-                const sales = txs.reduce((sum, t) => sum + Number(t.total_amount), 0);
-                const costs = txs.reduce((sum, t) => sum + Number(t.total_cost), 0);
-                document.getElementById('todaySales').innerText = sales.toFixed(2) + " ج.س";
-                document.getElementById('todayProfit').innerText = (sales - costs).toFixed(2) + " ج.س";
-
-                document.getElementById('liveTransactionsList').innerHTML = txs.map(t => `
-                    <div class="p-2 border-b flex justify-between items-center">
-                        <div>
-                            <p class="font-bold">${t.employee_name} (${t.payment_method})</p>
-                            <p class="text-[10px] text-gray-400">${new Date(t.created_at).toLocaleTimeString('ar-SD')}</p>
-                        </div>
-                        <span class="font-bold text-indigo-700">${t.total_amount} ج.س</span>
-                    </div>
-                `).join('');
-            }
-        }
-
-        async function addExpense() {
-            const title = document.getElementById('expenseTitle').value;
-            const amount = document.getElementById('expenseAmount').value;
-            if (!title || !amount) return alert('يرجى ملء بيانات المصروف');
-
-            await db.from('expenses').insert([{
-                store_id: currentStore.id,
-                employee_id: currentUser.id,
-                employee_name: document.getElementById('headerUserRole').innerText.split('(')[0].trim(),
-                title: title,
-                amount: Number(amount)
-            }]);
-
-            alert('تم تسجيل المصروف بنجاح');
-            document.getElementById('expenseTitle').value = '';
-            document.getElementById('expenseAmount').value = '';
-        }
-
-        function showView(view) {
-            document.getElementById('posSection').classList.toggle('hidden', view !== 'pos');
-            document.getElementById('ownerDashboard').classList.toggle('hidden', view !== 'owner');
+            alert(newStatus ? 'تمت الموافقة وتنشيط المتجر بنجاح!' : 'تم إيقاف المتجر.');
+            loadAllStoresForSuperAdmin();
         }
 
         function logout() {
