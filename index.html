@@ -117,7 +117,7 @@
 
             <!-- Stores Filter Tabs -->
             <div class="flex gap-2 border-b pb-2 text-xs font-bold">
-                <button onclick="filterAdminStores('pending')" id="tabPending" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-800">طلبات جديدة معلقة</button>
+                <button onclick="filterAdminStores('pending')" id="tabPending" class="px-3 py-1.5 rounded-lg bg-amber-500 text-white">طلبات جديدة معلقة</button>
                 <button onclick="filterAdminStores('active')" id="tabActive" class="px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700">المتاجر النشطة</button>
                 <button onclick="filterAdminStores('all')" id="tabAll" class="px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700">كل المتاجر</button>
             </div>
@@ -147,6 +147,15 @@
         let currentUser = null;
         let currentProfile = null;
         let storesCache = [];
+
+        // Check if user is already logged in on load
+        window.addEventListener('DOMContentLoaded', async () => {
+            const { data: { session } } = await db.auth.getSession();
+            if (session) {
+                currentUser = session.user;
+                await checkUserRoleAndRedirect();
+            }
+        });
 
         function toggleAuthMode() {
             isSignUpMode = !isSignUpMode;
@@ -208,8 +217,13 @@
             }
 
             currentUser = authData.user;
+            if (!currentUser) {
+                alertBox.innerText = "تم إرسال رابط التأكيد لبريدك الإلكتروني، يرجى تفقده وتأكيد الحساب.";
+                alertBox.classList.remove('hidden');
+                return;
+            }
 
-            // 2. Create Store with status is_active = false
+            // 2. Create Store
             const { data: storeData, error: storeError } = await db.from('stores').insert([{
                 name: storeName,
                 store_type: storeType,
@@ -218,12 +232,12 @@
             }]).select().single();
 
             if (storeError) {
-                alertBox.innerText = "خطأ في إنشاء بيانات المتجر: " + storeError.message;
+                alertBox.innerText = "خطأ في إنشاء المتجر: " + storeError.message;
                 alertBox.classList.remove('hidden');
                 return;
             }
 
-            // 3. Create Profile Linked to Store
+            // 3. Create Profile
             await db.from('profiles').insert([{
                 id: currentUser.id,
                 full_name: merchantName,
@@ -236,39 +250,65 @@
         }
 
         async function checkUserRoleAndRedirect() {
-            const { data: profile } = await db.from('profiles').select('*, stores(*)').eq('id', currentUser.id).single();
-            currentProfile = profile;
+            // Safe query without hard coupling
+            const { data: profile, error } = await db.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+            
+            if (error || !profile) {
+                console.error("Profile fetch error:", error);
+                document.getElementById('authSection').classList.remove('hidden');
+                return;
+            }
 
+            currentProfile = profile;
             document.getElementById('authSection').classList.add('hidden');
             document.getElementById('logoutBtn').classList.remove('hidden');
 
-            // 👑 Case 1: You are the Super Admin
+            // 👑 Case 1: Super Admin
             if (profile.role === 'super_admin') {
                 document.getElementById('headerTitle').innerText = "لوحة مالك المنصة";
-                document.getElementById('headerSubtitle').innerText = profile.full_name;
+                document.getElementById('headerSubtitle').innerText = profile.full_name || 'الآدمن';
                 document.getElementById('superAdminDashboard').classList.remove('hidden');
                 loadAllStoresForSuperAdmin();
                 return;
             }
 
             // 🏪 Case 2: Merchant Account
-            const store = profile.stores;
-            document.getElementById('headerTitle').innerText = store.name;
-            document.getElementById('headerSubtitle').innerText = profile.full_name + " (" + store.store_type + ")";
+            if (profile.store_id) {
+                const { data: store } = await db.from('stores').select('*').eq('id', profile.store_id).maybeSingle();
+                if (store) {
+                    document.getElementById('headerTitle').innerText = store.name;
+                    document.getElementById('headerSubtitle').innerText = (profile.full_name || '') + " (" + (store.store_type || '') + ")";
 
-            if (!store.is_active) {
-                document.getElementById('pendingBanner').classList.remove('hidden');
-                return;
+                    if (!store.is_active) {
+                        document.getElementById('pendingBanner').classList.remove('hidden');
+                        return;
+                    }
+
+                    document.getElementById('merchantSection').classList.remove('hidden');
+                    document.getElementById('merchantNameDisplay').innerText = "التاجر: " + (profile.full_name || '');
+                    return;
+                }
             }
 
-            document.getElementById('merchantSection').classList.remove('hidden');
-            document.getElementById('merchantNameDisplay').innerText = "التاجر: " + profile.full_name;
+            // Fallback
+            document.getElementById('pendingBanner').classList.remove('hidden');
         }
 
         // --- Super Admin Actions ---
         async function loadAllStoresForSuperAdmin() {
-            const { data: stores } = await db.from('stores').select('*, profiles(*)').order('created_at', { ascending: false });
-            storesCache = stores || [];
+            const { data: stores, error } = await db.from('stores').select('*').order('created_at', { ascending: false });
+            const { data: profiles } = await db.from('profiles').select('*');
+
+            if (error) {
+                console.error("Error loading stores:", error);
+                return;
+            }
+
+            // Merge profiles with stores manually for maximum stability
+            storesCache = (stores || []).map(s => {
+                const owner = (profiles || []).find(p => p.store_id === s.id);
+                return { ...s, ownerName: owner ? owner.full_name : 'غير محدد' };
+            });
 
             const pendingCount = storesCache.filter(s => !s.is_active).length;
             document.getElementById('pendingBadge').innerText = pendingCount + " طلب معلق";
@@ -277,7 +317,6 @@
         }
 
         function filterAdminStores(filter) {
-            // Update UI Tab States
             document.getElementById('tabPending').className = filter === 'pending' ? 'px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold' : 'px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700';
             document.getElementById('tabActive').className = filter === 'active' ? 'px-3 py-1.5 rounded-lg bg-green-600 text-white font-bold' : 'px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700';
             document.getElementById('tabAll').className = filter === 'all' ? 'px-3 py-1.5 rounded-lg bg-gray-800 text-white font-bold' : 'px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700';
@@ -297,13 +336,12 @@
             }
 
             container.innerHTML = stores.map(s => {
-                const ownerProfile = s.profiles && s.profiles[0] ? s.profiles[0] : { full_name: 'غير معروف' };
                 return `
                     <div class="p-4 bg-white rounded-2xl border ${s.is_active ? 'border-gray-200' : 'border-amber-300 bg-amber-50/50'} shadow-sm space-y-3">
                         <div class="flex justify-between items-start">
                             <div>
                                 <h3 class="font-bold text-sm text-gray-900">${s.name}</h3>
-                                <p class="text-xs text-indigo-600 font-semibold mt-0.5">المالك: ${ownerProfile.full_name}</p>
+                                <p class="text-xs text-indigo-600 font-semibold mt-0.5">المالك: ${s.ownerName}</p>
                                 <p class="text-[11px] text-gray-500 mt-0.5"><i class="fa-solid fa-tag"></i> النشاط: ${s.store_type || 'عام'}</p>
                                 <p class="text-[11px] text-gray-500"><i class="fa-solid fa-phone"></i> الهاتف: ${s.phone || 'غير مسجل'}</p>
                             </div>
